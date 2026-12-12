@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust me</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #09090b;
+            color: #f4f4f5;
+            overflow: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        @keyframes disco-bg {
+            0%    { background-color: hsl(0, 95%, 52%); }
+            16.6% { background-color: hsl(60, 95%, 52%); }
+            33.3% { background-color: hsl(120, 95%, 52%); }
+            50%   { background-color: hsl(180, 95%, 52%); }
+            66.6% { background-color: hsl(240, 95%, 52%); }
+            83.3% { background-color: hsl(300, 95%, 52%); }
+            100%  { background-color: hsl(360, 95%, 52%); }
+        }
+
+        /* +180deg hue shift keeps card opposite to background */
+        @keyframes opposite-card-bg {
+            0%    { background-color: hsl(180, 95%, 52%); }
+            16.6% { background-color: hsl(240, 95%, 52%); }
+            33.3% { background-color: hsl(300, 95%, 52%); }
+            50%   { background-color: hsl(360, 95%, 52%); }
+            66.6% { background-color: hsl(60, 95%, 52%); }
+            83.3% { background-color: hsl(120, 95%, 52%); }
+            100%  { background-color: hsl(180, 95%, 52%); }
+        }
+
+        .disco-background {
+            animation: disco-bg 3s step-end infinite;
+        }
+
+        .opposite-card {
+            animation: opposite-card-bg 3s step-end infinite;
+        }
+
+        @keyframes glide-left-to-right {
+            0% {
+                transform: translate3d(var(--start-x, -35vw), 0px, 0px) rotate(var(--start-rot, -6deg));
+            }
+            50% {
+                transform: translate3d(50vw, var(--bob-y, -20px), 0px) rotate(var(--mid-rot, 6deg));
+            }
+            100% {
+                transform: translate3d(var(--end-x, 135vw), 0px, 0px) rotate(var(--start-rot, -6deg));
+            }
+        }
+
+        @keyframes glide-right-to-left {
+            0% {
+                transform: translate3d(var(--end-x, 135vw), 0px, 0px) rotate(var(--start-rot, 6deg));
+            }
+            50% {
+                transform: translate3d(50vw, var(--bob-y, 20px), 0px) rotate(var(--mid-rot, -6deg));
+            }
+            100% {
+                transform: translate3d(var(--start-x, -35vw), 0px, 0px) rotate(var(--start-rot, 6deg));
+            }
+        }
+
+        .floating-gif {
+            position: absolute;
+            left: 0;
+            pointer-events: none;
+            opacity: var(--gif-opacity, 0.35);
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            will-change: transform;
+        }
+
+        .glide-ltr {
+            animation-name: glide-left-to-right;
+        }
+
+        .glide-rtl {
+            animation-name: glide-right-to-left;
+        }
+    </style>
+</head>
+<body class="h-dvh w-screen flex items-center justify-center bg-[#09090b] text-zinc-100">
+    <script>
+        const CUSTOM_CONFIG = {
+            gifUrl: "https://media1.giphy.com/media/v1.Y2lkPTc5MGI3NjExY3I0dDdzZnp2bmU3eXdrYnIxZjRxdTZzYWxkbzN4MjBheHZ0c2RrdyZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9cw/1BURfsUHbv4eQ/giphy.gif",
+            audioUrl: "song.wav",
+            volume: 0.85,
+            opacityRange: [0.15, 0.85],
+            // Size range as % of min(viewport width, viewport height)
+            sizeVminRange: [18, 34]
+        };
+    </script>
+
+    <main id="bait-screen" class="flex flex-col items-center justify-center px-6 text-center max-w-md w-full">
+        <button
+            id="trust-button"
+            class="cursor-pointer px-8 py-3.5 rounded-lg bg-white text-black hover:bg-zinc-200 active:scale-95 font-bold text-sm sm:text-base transition"
+        >
+            Trust me
+        </button>
+    </main>
+
+    <section id="reveal-screen" class="hidden fixed inset-0 disco-background flex items-center justify-center overflow-hidden">
+        <div class="relative z-10 opposite-card w-[95vw] h-[92dvh] sm:h-[95vh] p-4 sm:p-10 rounded-3xl shadow-2xl border-4 border-white/25 flex items-center justify-center overflow-hidden">
+            <div id="card-back-layer" class="absolute inset-0 z-10 pointer-events-none overflow-hidden"></div>
+
+            <img
+                id="reveal-gif"
+                alt="Surprise"
+                class="relative z-20 w-full h-full object-contain rounded-xl"
+            />
+        </div>
+
+        <div id="global-front-layer" class="fixed inset-0 z-30 pointer-events-none overflow-hidden"></div>
+
+        <audio id="reveal-audio" loop preload="auto"></audio>
+    </section>
+
+    <script>
+        const baitScreen = document.getElementById('bait-screen');
+        const revealScreen = document.getElementById('reveal-screen');
+        const trustBtn = document.getElementById('trust-button');
+        const revealGif = document.getElementById('reveal-gif');
+        const revealAudio = document.getElementById('reveal-audio');
+        const cardBackLayer = document.getElementById('card-back-layer');
+        const globalFrontLayer = document.getElementById('global-front-layer');
+
+        revealGif.src = CUSTOM_CONFIG.gifUrl;
+        revealAudio.src = CUSTOM_CONFIG.audioUrl;
+        revealAudio.volume = CUSTOM_CONFIG.volume;
+
+        function rand(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function getDeviceProfile() {
+            const w = window.innerWidth;
+            const h = window.innerHeight;
+            const vmin = Math.min(w, h);
+            const isMobile = w < 640;
+
+            return {
+                vmin,
+                backCount: isMobile ? 6 : 10,
+                frontCount: isMobile ? 5 : 8,
+                offscreenVw: isMobile ? 45 : 35,
+                bobRange: Math.max(15, Math.round(h * 0.05))
+            };
+        }
+
+        function populateSideToSideLayer(targetLayer, count, profile) {
+            targetLayer.innerHTML = '';
+            const [minVmin, maxVmin] = CUSTOM_CONFIG.sizeVminRange;
+            const [minOpacity, maxOpacity] = CUSTOM_CONFIG.opacityRange;
+
+            for (let i = 0; i < count; i++) {
+                const img = document.createElement('img');
+                img.src = CUSTOM_CONFIG.gifUrl;
+                img.alt = '';
+
+                const directionClass = i % 2 === 0 ? 'glide-ltr' : 'glide-rtl';
+                img.className = `floating-gif ${directionClass} rounded-lg object-contain`;
+
+                const sizePx = Math.round((rand(minVmin, maxVmin) / 100) * profile.vmin);
+                const duration = rand(7, 14);
+                const randomOpacity = rand(minOpacity, maxOpacity).toFixed(2);
+
+                img.style.width = `${sizePx}px`;
+                img.style.height = `${sizePx}px`;
+                img.style.top = `${rand(-5, 88)}%`;
+
+                img.style.setProperty('--gif-opacity', randomOpacity);
+                img.style.setProperty('--start-x', `${-profile.offscreenVw}vw`);
+                img.style.setProperty('--end-x', `${100 + profile.offscreenVw}vw`);
+                img.style.setProperty('--start-rot', `${rand(-12, 12).toFixed(1)}deg`);
+                img.style.setProperty('--mid-rot', `${rand(-12, 12).toFixed(1)}deg`);
+                img.style.setProperty('--bob-y', `${rand(-profile.bobRange, profile.bobRange).toFixed(0)}px`);
+                img.style.animationDuration = `${duration.toFixed(1)}s`;
+                img.style.animationDelay = `${(-rand(0, duration)).toFixed(1)}s`;
+
+                targetLayer.appendChild(img);
+            }
+        }
+
+        function renderFloatingLayers() {
+            const profile = getDeviceProfile();
+            populateSideToSideLayer(cardBackLayer, profile.backCount, profile);
+            populateSideToSideLayer(globalFrontLayer, profile.frontCount, profile);
+        }
+
+        renderFloatingLayers();
+
+        // Rebuild floating GIFs when screen size or orientation changes
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(renderFloatingLayers, 150);
+        });
+
+        trustBtn.addEventListener('click', () => {
+            baitScreen.classList.add('hidden');
+            revealScreen.classList.remove('hidden');
+
+            revealAudio.currentTime = 0;
+            revealAudio.play().catch((err) => {
+                console.warn('Could not play song.wav:', err);
+            });
+        });
+    </script>
+</body>
+</html>
